@@ -1,0 +1,20 @@
+[
+ {
+  "steps": 29,
+  "target_hex": "0c8337a797343a5fa4766fb34dc89c81",
+  "note": "challenge value given to me by a friend (how it was generated is unknown to me)",
+  "message_hex": "50512cb533039e0edf8b731daf30d6e8536edcf86e3b045e13c9ec5820329956797f52f491ed940ac54d7bf1cad5f420e1267b54d681d8dc9fb04fd317770d2bc84e7df1d100f7c432c61bcda1644492b569ea32beab4e776dc766261444d7be18707daa8e3ae743c5eede1d55814702f7a11a5795fd1b"
+ },
+ {
+  "steps": 30,
+  "target_hex": "0c8337a797343a5fa4766fb34dc89c81",
+  "note": "challenge value given to me by a friend (how it was generated is unknown to me)",
+  "message_hex": "096ffaa1a195d2fe9241c726e5e0c593a3e015e1335cb3e985aa9c7a3e53b13c287bd6eeb9867d02d57b0ad193b69e0a706cca9e662d9d4678cd139afb0847bb48a5c65509c255c0b63411af25ce5462eb3363074631f0dd5d86f38a2349f4a0557137199ebae3be3e8efaad1e51d0c1715770b116ee11"
+ },
+ {
+  "steps": 31,
+  "target_hex": "0c8337a797343a5fa4766fb34dc89c81",
+  "note": "challenge value given to me by a friend (how it was generated is unknown to me)",
+  "message_hex": "acd00c5d0cda949fd0c41514370123578bd2950cb6869c36a38364a1487fd673088cd67837981085119d30dfdee9c1c8416a437d14925ee91af29c60d68021dd563849167612cfb69b784d401431425e8b96a297259f7e1e1c98688198bbdaa5af39a904e82d6c4067295555bbb32796a530b6cb4aa5d2"
+ }
+]
