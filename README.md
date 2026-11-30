@@ -66,6 +66,57 @@ was generated. These messages were found in Sep 2026 on CPU, in under 1 to about
 threads. They are
 checked by `verify.py`, but the code that found them is not in this repository yet.
 
+## How it works
+
+The full explanation, with the construction for every step count, is in
+[`METHOD.md`](METHOD.md). The core idea fits in four steps.
+
+**1. Registers instead of message words.** Write `Q_i` for the register value after step
+`i`. One MD5 step is
+
+```
+Q_i = Q_{i−1} + ROTL( Q_{i−4} + f(Q_{i−1}, Q_{i−2}, Q_{i−3}) + K_i + W_{g(i)} , s_i )
+```
+
+and it can be solved for the message word:
+
+```
+W_{g(i)} = ROTR(Q_i − Q_{i−1}, s_i) − Q_{i−4} − f(Q_{i−1}, Q_{i−2}, Q_{i−3}) − K_i
+```
+
+So the unknowns are the registers. The target fixes the last four, and any choice of
+the others gives a message.
+
+**2. Message reuse gives equations.** From step 16 on, MD5 uses the same 16 message
+words again. Each reuse means: the word computed from the round-2 registers must equal
+the word computed from the round-1 registers. For 31 steps that is 15 equations in 27
+unknown registers.
+
+**3. Register bindings switch off the nonlinearity.** MD5's functions F and G are
+bitwise multiplexers. If you fix some registers to `0` or `~0`, or set two of them equal
+(for example `Q12 = 0, Q13 = ~0, Q16 = Q15`), F and G turn into simple pass-throughs. With
+the right set of bindings, the equations can be solved one after the other, exactly and
+without search. Finding such sets was an automated search.
+
+**4. Whatever stays coupled is solved modulo 2^32 − 1.** In that ring, rotation is an
+exact multiplication, `ROTL(x, s) ≡ 2^s · x`, and a 32-bit addition differs from the
+integer sum only by its carry. A coupled block becomes a linear congruence
+
+```
+λ · x + β + ν ≡ 0   (mod 2^32 − 1)
+```
+
+The carry noise `ν` takes only a few values. The solver tries the most frequent ones,
+solves for `x`, and recomputes every candidate exactly.
+
+How far this gets:
+
+| steps | what remains after the bindings | cost per preimage |
+|---|---|---|
+| 29–31 | nothing: small linear blocks, plus at most two multiplexers handled by guessing | seconds on one core |
+| 32 | one 32-bit check, plus a "soft binding" `Q7 = Q6` enforced through another equation | about 2^43.5 cheap steps (GPU) |
+| 33 | the same as 32, because step 33 only fixes one more register per trial | similar (GPU) |
+
 ## Timeline
 
 - **22 Sep 2026:** first preimages for 29, 30 and 31 steps (an earlier, slower method:
@@ -121,9 +172,7 @@ solver*, Sect. 8.3):
 | this repository | 33 | one hit for one target, about 3.3 USD on rented GPUs |
 
 The methods are not SAT encodings. They are dedicated algebraic constructions on MD5's
-step structure: some internal registers are fixed to chosen values ("register
-bindings"), and the remaining equations are solved directly modulo 2^32 − 1. The comments
-at the top of each solver file describe its construction.
+step structure (see "How it works" and [`METHOD.md`](METHOD.md)).
 
 This is published as is. The project is a few months old; when I looked, I couldn't find
 anything comparable on this topic.
@@ -132,6 +181,7 @@ anything comparable on this topic.
 
 | file | content |
 |---|---|
+| `METHOD.md` | how the preimages were found: approaches, constructions, verification |
 | `verify.py` | standalone verifier and reference implementation |
 | `preimages.json` | compression-function preimages (29–33 steps) |
 | `padded_preimages.json` | padded-hash preimages (29–31 steps) |
