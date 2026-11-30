@@ -194,7 +194,24 @@ are fixed. It is solved from a freely chosen chaining value to the target with a
 padding-aware binding family. For 31 steps that is design J: 13 bindings, a soft binding
 on `Q0`, a table join on `W13`, a linear five-word block mod 2^32 − 1, and the residual check
 `C24`. Block 1 then leads from the IV to that chaining value with the one-check method of
-section 3.1. The code for the padded results is not in this repository.
+section 3.1. The code is in `research/5_padded/`.
+
+### 3.6 34 steps (prepared, not solved)
+
+At 34 steps, D1's steering loses its basis: the multiplexer `G(Q29, Q28, Q27)` in step 30 now has two
+unknown inputs that depend on the late `Q27`. Design F1 drops `Q11 = 0` and binds
+`Q28 = Q29 = Q30 = T30`. The outer pair `(Q17, Q18)` gives the early chain `Q15, Q0 … Q8`
+explicitly, and `Q27` becomes a constant. One hard coupling remains: `F(Q11, Q10, Q9)` in `C31`.
+**Absorption** replaces it by `Q9`. This is exact iff `Q11 ∧ (Q10 ⊕ Q9) = 0`, so for independent
+inputs with probability (3/4)^32 = 2^−13.3 (measured 2^−13.4 … 2^−13.6). With that, `C31` is
+linear mod 2^32 − 1 in `Q9` (`λ = 2^25 − 2^18 − 1`, gcd 3). `C24`, `C28` give `Q24`, `Q11`, and a
+three-word block gives `Q21, Q14, Q10`. Then the true `C31` is checked, and finally `C18`.
+Measured on one RTX 4090: 115 000 C18 trials per second, about 10.4 GPU hours per
+expected hit. Only a 7-minute measurement run was made. Code: `research/4_n34/`.
+
+From 35 steps on, the round-3 window of step 32 contains two unknown registers under XOR.
+In our cost model, the bindings are used up at 34 steps, so this approach does not
+carry on.
 
 ## 4. Verification
 

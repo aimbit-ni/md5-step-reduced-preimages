@@ -63,8 +63,8 @@ To be honest about the 32- and 33-step results:
 where every compression is reduced to 29, 30 or 31 steps. The target
 `0c8337a797343a5fa4766fb34dc89c81` was a challenge a friend gave me; I don't know how it
 was generated. These messages were found in Sep 2026 on CPU, in under 1 to about 10 minutes on 14–16
-threads. They are
-checked by `verify.py`, but the code that found them is not in this repository yet.
+threads. They are checked by `verify.py`, and the code that found them is in
+`research/5_padded/`.
 
 ## How it works
 
@@ -116,6 +116,15 @@ How far this gets:
 | 29–31 | nothing: small linear blocks, plus at most two multiplexers handled by guessing | seconds on one core |
 | 32 | one 32-bit check, plus a "soft binding" `Q7 = Q6` enforced through another equation | about 2^43.5 cheap steps (GPU) |
 | 33 | the same as 32, because step 33 only fixes one more register per trial | similar (GPU) |
+
+## Next: 34 steps
+
+The 34-step search is prepared but was never run to a hit. Design F1 leaves a single
+hard coupling, which is "absorbed" (assumed to take a simple form, then checked exactly).
+A measurement run on one RTX 4090 gave an expected **10.4 GPU hours per hit**, about 4–6
+USD of rented GPU time. Code, noise tables and the run command are in
+[`research/4_n34/`](research/README.md#4_n34-the-next-step-34-steps-prepared-not-solved).
+From 35 steps on, this approach runs out of bindings, and a new idea is needed.
 
 ## Timeline
 
@@ -189,6 +198,7 @@ anything comparable on this topic.
 | `solver/z29.c`, `z30.c`, `z31.c` | CPU solvers, any target |
 | `solver/gpu/d1n32.cu`, `d1n33.cu` | GPU solvers for 32 and 33 steps, fixed target |
 | `solver/gpu/replay.sh` | CPU replay of the GPU batch that found each hit |
+| `research/` | all research code in development order: binding searches, prototypes, noise tables, the padded solvers, and the prepared 34-step search ([`research/README.md`](research/README.md)) |
 
 All solver files are unchanged since Sep 2026. Their SHA-256 hashes:
 

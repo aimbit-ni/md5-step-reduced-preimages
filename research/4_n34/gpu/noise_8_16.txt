@@ -1,0 +1,25 @@
+8 16
+fe000000
+be000000
+bffc0000
+fffc0000
+fdfc0000
+bdfc0000
+c0000000
+fe000001
+000fffff
+c00ffffe
+00107fff
+c0107ffe
+00100000
+001fffff
+000ffffe
+c00ffffd
+c00fffff
+000f7fff
+c01ffffe
+c00f7ffe
+fffffffe
+bffffffe
+00207fff
+00108000
