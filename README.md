@@ -210,6 +210,20 @@ c7dc4eaa0bd41a5e148100599a3ffcf5ccdd2588ba174d7090082323f4664033  solver/gpu/d1n
 8772601ad248ebca3461151a22c656ff30096a02ac6ca0fba6f09bc793dc7387  solver/gpu/d1n33.cu   (2026-09-24)
 ```
 
+## Citation
+
+If you use this work, please cite it as:
+
+```bibtex
+@misc{ioannidis2026md5,
+  title={Preimages for Step-Reduced MD5: 29 to 33 Steps},
+  author={Ioannidis, Nikolaos},
+  year={2026},
+  publisher={GitHub},
+  howpublished={\url{https://github.com/aimbit-ni/md5-step-reduced-preimages}},
+}
+```
+
 ## License
 
 MIT, see `LICENSE`.
