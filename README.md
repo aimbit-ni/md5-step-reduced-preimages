@@ -216,7 +216,7 @@ If you use this work, please cite it as:
 
 ```bibtex
 @misc{ioannidis2026md5,
-  title={Preimages for Step-Reduced MD5: 29 to 33 Steps},
+  title={Preimages for Step-Reduced {MD5}: 29 to 33 Steps},
   author={Ioannidis, Nikolaos},
   year={2026},
   publisher={GitHub},
