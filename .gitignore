@@ -1,5 +1,9 @@
 solver/z29
 solver/z30
 solver/z31
+solver/n33t/emit_c
+solver/n33t/n33t_laeufer
+solver/n33t/ziele/n33t_laeufer_*
 solver/gpu/replay_n*
 __pycache__/
+*.swp

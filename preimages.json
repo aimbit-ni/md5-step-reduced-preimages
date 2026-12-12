@@ -64,5 +64,23 @@
   "target_hex": "57c2f3a76010126e6e8a62ba38044d80",
   "note": "benchmark target: digest of the state 569fae40d764447e70ada721c2af1a70 drawn with Python random.Random(20260830) (unfiltered); found on a rented RTX 4090",
   "block_hex": "513be532c01b261a839cf4c97bf22a0b3a042c18dd30153a1cfdda10612f93b7a73b36a7be74cf03cf6792694de40d19443677d987b9d00fa98d64832092bd49"
+ },
+ {
+  "steps": 33,
+  "target_hex": "aa7d5a308ae6238056d97f7c8eac2a8b",
+  "note": "N33-T arbitrary-target CPU solver (z01): digest of pre-feed-forward state a95a15c9013b569058fcc4e31858f87a = SHA-256('q8-n33t-ziel-20260929-1')[:16]; solved in 17.4 min on 11 cores of a 2013 Xeon E5-2697 v2 (z04 in the same 4-target batch timed out at 20 min on 12 cores)",
+  "block_hex": "59284047d16a08a16001fb397bf22a0b3a042c1816818f813283480a0a6a3ac5c9cbd9e9ee5c9ef734866bc6d5ae1037bd6ec6e9b75cc2804e259a40b2fa556d"
+ },
+ {
+  "steps": 33,
+  "target_hex": "c5f1ec5e6651d2c7b53b640e04e524b4",
+  "note": "N33-T arbitrary-target CPU solver (z02): digest of pre-feed-forward state c4cea7f7dda504d8b75ea9758e90f2a3 = SHA-256('q8-n33t-ziel-20260929-2')[:16]; solved in 3.2 min on 12 cores of a 2013 Xeon E5-2697 v2",
+  "block_hex": "9d4168622a148828458d680b7bf22a0b3a042c186fab874c23317d7f8fdf13a87f15d96ee050a5e1f6b070aebcf98dfbdc8c6a95a7df14d93daeb8c39fee1465"
+ },
+ {
+  "steps": 33,
+  "target_hex": "dfa4a88d172680718bedaa5aaafbebfb",
+  "note": "N33-T arbitrary-target CPU solver (z03): digest of pre-feed-forward state de8163268e7ab2818d10f0c134a7b9eb = SHA-256('q8-n33t-ziel-20260929-3')[:16]; solved in 39.0 min on 12 cores of a 2013 Xeon E5-2697 v2",
+  "block_hex": "0b40c9e20c1c14c62bdaacdc7bf22a0b3a042c18193574e978ee3fada2908807c22fc35791a2c3a68d6d3a619a14facef2fd6f6cf0837055e3e964b2560f958f"
  }
 ]

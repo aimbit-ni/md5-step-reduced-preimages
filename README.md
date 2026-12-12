@@ -1,222 +1,108 @@
-# Preimages for step-reduced MD5: 29 to 33 steps
+# Preimages for Step-Reduced MD5: 17 to 33 Steps
 
-**Preimages for the 31-step MD5 compression function in seconds on one core of a 2013
-Xeon. 33 steps on rented GPUs.** The best previously published practical result is 29
-steps: 4 days 17 hours on 192 cores (Zaikin, 2026). The solvers, the preimages found
-and a standalone verifier are all in this repository:
+Verified preimages and solvers for the step-reduced MD5 compression function (**29–33 steps** in this repository, plus **17–28 step** algebraic compiler benchmarks) and for step-reduced **Merkle–Damgård padded MD5** (**29–31 steps**, 0 USD on CPU), together with a standalone, zero-dependency Python 3 verifier:
 
-```
-python3 verify.py     # checks every preimage
-python3 solve.py      # finds a new 31-step preimage of 128 one-bits
+```bash
+python3 verify.py     # checks RFC 1321, Zaikin N29, and all 116 preimages (< 0.1 s)
+python3 solve.py      # compiles and runs a 1-core 31-step solver (128 one-bits)
 ```
 
-## How this was found: AI agents
+`verify.py` self-tests against RFC 1321 (`64 steps = hashlib.md5`) and Zaikin's published 29-step all-ones preimage, verifies all **14 compression-function preimages** in [`preimages.json`](preimages.json), all **12 padded preimages** in [`padded_preimages.json`](padded_preimages.json), and all **90 replication blocks** in [`replication/`](replication/), and checks `N ± 1` step-count and 1-bit input-flip negative controls for every entry.
 
-I'm not a mathematician or a cryptanalyst. I saw a record and wanted to know how far
-AI agents can go. So I directed them: the best OpenAI and Anthropic models of the time.
-They developed the methods, wrote the solvers and found the preimages. They also wrote
-this text.
+## Summary of Results
 
-The way there was interesting. At every new step count, the agents first explained why
-it couldn't be done, and each time a new approach solved it anyway. 29 steps took weeks
-of a whole agent swarm without a result. Then a newer model with a different idea
-solved it in about 15 minutes.
+### Compression Function (`md5-compress`, 17–33 steps)
 
-**Don't trust it, verify it.** You don't have to take my word or the AI's word for
-anything. `verify.py`, a short script in plain Python with no dependencies, checks every
-preimage in a fraction of a second, and the solvers are here to reproduce the search.
+One raw 64-byte block (512 free bits), standard MD5 IV (`67452301 efcdab89 98badcfe 10325476`), no padding, feed-forward included (see [Task Definition & Target Conventions](#task-definition--target-conventions)):
 
-## Results
+| Steps | Method / Scope | Targets Solved | Hardware | Measured Time / Cost |
+|---|---|---|---|---|
+| 17–27 | `qcomp` kernel-free algebraic plans *(benchmark)* | 110 / 110 (10 per N) | 1 CPU core (Xeon E5-2650 v2) | 2.4–5.8 ms median (N23: 32.8 ms, max 6.41 s) |
+| 28 | `qcomp` 2×2 core mod `2^32 − 1` *(benchmark)* | 10 / 10 | 1 CPU core (Xeon E5-2650 v2) | 45.1 ms median (max 59.3 ms) |
+| 29 | Zero-residual (`solver/z29.c` / `qcomp`) | 30 / 30 random + `ff..ff`, `00..00` | 1 CPU core | 0.032 s (`qcomp`) / 0.14 s (`z29`) median on E5-2650 v2; 0.12 s `ff..ff` median on E5-2697 v2 |
+| 30 | Zero-residual (`solver/z30.c` / `qcomp`) | 30 / 30 random + `ff..ff`, `00..00` | 1 CPU core | 0.088 s (`qcomp`) / 1.42 s (`z30`) median on E5-2650 v2; 0.77 s `ff..ff` median on E5-2697 v2 |
+| **31** | Zero-residual (`solver/z31.c` / `qcomp`) | 30 / 30 random + `ff..ff`, `00..00` | 1 CPU core | **3.55 s** (`qcomp`) / **3.47 s** (`z31`) median on E5-2650 v2 (~26× less CPU time than the `2^32` single-check sweep); 7.7 s `ff..ff` median on E5-2697 v2 |
+| 32 | Design `D1` (`solver/gpu/d1n32.cu`), fixed target | 1 random benchmark target | 1 rented RTX 4090 | 38.6 min (~0.56 USD); CPU replay 73 s |
+| 33 | Design `D1` (`solver/gpu/d1n33.cu`), fixed target | 1 random benchmark target | 4 rented RTX 4090 | 48 min (~3.3 USD across rounds 1–2); CPU replay 184 s |
+| **33** | **`N33-T`** (`solver/n33t/`), **arbitrary random targets** | **3 / 4** (`z01`–`z03`; `z04` timed out at 20 min) | 11–12 CPU cores (Xeon E5-2697 v2) | **3.2–39.0 min** wall (`z02` 3.2 min, `z01` 17.4 min, `z03` 39.0 min); **6.0–6.4 core-hours** (~30 min mean on 12 cores), 0 USD |
+| 34 | Design `F1` (`research/4_n34/`), **prepared only** | Not run to a hit | 1 RTX 4090 (7-min rate run) | 115,000 `C18` trials/s (~10.4 GPU-hours expected per hit) |
 
-All results are for the task of the current record (see "Task" below). Every block is
-checked by `verify.py`.
+Previously published practical baseline for comparison: O. Zaikin (CP 2024; Constraints 2026) reached 29 steps in 4 days 17 hours on 192 CPU cores (904 core-days) via parameterized SAT.
 
-| steps | targets solved | hardware | time |
-|---|---|---|---|
-| 29 | 128 one-bits (Zaikin's target), all zeros, more | 1 CPU core | 0.11–0.16 s, median 0.12 s (10 seeds, all-ones) |
-| 30 | 128 one-bits, all zeros | 1 CPU core | 0.16–2.2 s, median 0.8 s (10 seeds, all-ones) |
-| **31** | 128 one-bits, all zeros, 3 random targets | 1 CPU core | 1.6–12.4 s, median 7.7 s (10 seeds, all-ones) |
-| 32 | one random target | 1 rented RTX 4090 | one hit after 38.6 min, about 0.56 USD |
-| **33** | one random target | 4 rented RTX 4090 | one hit after 48 min, about 3.3 USD in total |
+Notes on datasets:
+- **17–28 steps (`qcomp`):** Measured across 120 targets (10 per N) on 1 core of an Intel Xeon E5-2650 v2 (vs. CaDiCaL 1.5.3 SAT: 19.92 s median at N27, 0/2 at 60 s for N28). The automated solver compiler is published separately in [`aimbit-ni/qcomp`](https://github.com/aimbit-ni/qcomp).
+- **29–31 steps (`solver/z29.c`–`z31.c`, `replication/`):** Across 30 unbiased random targets (`Random(20260830)`), total 1-core CPU time for `z31` / `qcomp` is 168.9–196.9 s (~26× less CPU time than the 337.6 s on 14 threads = 4,726 CPU-s of `n3x_single_check.c`). All 90 single-check replication blocks (30 per N) are in [`replication/`](replication/).
+- **33-step arbitrary-target CPU (`N33-T`):** `z01`–`z04` were fixed deterministically in advance as `SHA-256("q8-n33t-ziel-20260929-i")[:16]` (pre-feed-forward working state). Three (`z01` 17.4 min / 11 cores, `z02` 3.2 min / 12 cores, `z03` 39.0 min / 12 cores) are verified in `preimages.json`; `z04` reached `2.82 × 10^9` `C18` trials (`0.66 × 2^32`) in 20 min on 12 cores without a hit.
+- **32–33 steps (`D1` GPU):** Solved once for the fixed random benchmark target `57c2f3a76010126e6e8a62ba38044d80` (digest of pre-feed-forward state `569fae40d764447e70ada721c2af1a70`). `solver/gpu/replay.sh` replays the exact hit batch on 1 CPU core (73 s for N32, 184 s for N33).
 
-The CPU times were measured on 29 Nov 2026 on one core of an Intel Xeon E5-2697 v2, a CPU
-from 2013. They are wall clock until the first preimage and include table setup.
+### Full Merkle–Damgård Padded MD5 (`md5-padded`, 29–31 steps)
 
-To be honest about the 32- and 33-step results:
+Standard RFC 1321 IV and padding (`0x80 || 0…0 || 64-bit little-endian bit length`), every compression truncated to `N` steps with feed-forward after every block:
 
-- Each was solved **once**, for one target. That target is not all-ones. It was drawn at
-  random in advance (Python `random.Random(20260830)`, not filtered) and used as our
-  benchmark: digest `57c2f3a76010126e6e8a62ba38044d80`.
-- The GPU solvers have this target built in as four constants.
-- The search is probabilistic. For 32 steps, the expected cost was about 1.8 GPU hours
-  per hit (estimated beforehand), or roughly 4 days on one CPU core. The hit after 39 minutes
-  was lucky. For 33 steps, the first round with a search
-  space that was too small found nothing (1.52 USD). The second round found one hit after
-  about 0.87 expected hits.
-- You don't need a GPU to check that the search really found these blocks.
-  `solver/gpu/replay.sh` re-runs, on one CPU core, exactly the GPU batch that contained the
-  hit: 73 s for 32 steps and 184 s for 33 steps (measured 29 Nov 2026).
+| Steps | Variant | Message Length | Targets Solved | Hardware & Cost |
+|---|---|---|---|---|
+| 29 | 1-block padded | 55 bytes | 3 / 3 random targets (`e1_n29`) | CPU (`qsuche`), 47.7–53.4 s on 36 cores, 0 USD |
+| **30** | 1-block padded | 55 bytes | **1 / 3** random targets (`e1_n30`; 2 timed out at 600 s on target-dependent outer check) | CPU (`qsuche`), 522.5 s on 24 cores, 0 USD |
+| 29 | 2-block padded | 119 bytes | 1 challenge + 3 / 3 random targets | CPU, < 1 min (`n29pad` / `qsuche`), 0 USD |
+| 30 | 2-block padded | 119 bytes | 1 challenge + 6 / 6 random targets | CPU, 80.5–173.1 s on 36 cores (`qsuche`) / ~10 min on 14 threads (`n30pad`), 0 USD |
+| **31** | 2-block padded (Design `J`) | 119 bytes | **6 / 7** targets (1 challenge + 5 / 6 random `SHA-256` targets; 1 timed out at 60 min / 8 threads) | CPU, block 2 in 30–1,425 s on 8–16 threads + block 1 in ~6–30 s, 0 USD |
 
-### Bonus: the whole hash with padding (29–31 steps)
+`padded_preimages.json` contains **12 verified padded preimages**: 3 challenge 119-byte preimages (N29–N31), 5 additional 119-byte N31 replication targets (6 total for padded N31), 3 1-block 55-byte N29 preimages, and 1 1-block 55-byte N30 preimage.
 
-`padded_preimages.json` contains 119-byte messages for real MD5 with standard padding,
-where every compression is reduced to 29, 30 or 31 steps. The target
-`0c8337a797343a5fa4766fb34dc89c81` was a challenge a friend gave me; I don't know how it
-was generated. These messages were found in Sep 2026 on CPU, in under 1 to about 10 minutes on 14–16
-threads. They are checked by `verify.py`, and the code that found them is in
-`research/5_padded/`.
+## Task Definition & Target Conventions
 
-## How it works
+The compression-function task matches O. Zaikin (CP 2024; Constraints 2026, Sect. 8.3):
 
-The full explanation, with the construction for every step count, is in
-[`METHOD.md`](METHOD.md). The core idea fits in four steps.
+- one 512-bit message block, all 512 bits free;
+- standard RFC 1321 IV `67452301 efcdab89 98badcfe 10325476`;
+- first `N` steps of the compression function (steps `0..N−1`);
+- final feed-forward (`(a0+a, b0+b, c0+c, d0+d) mod 2^32`) retained, no padding;
+- 128-bit digest match across all 128 bits.
 
-**1. Registers instead of message words.** Write `Q_i` for the register value after step
-`i`. One MD5 step is
+Solver code and raw logs frequently store targets as the **pre-feed-forward** working state `(A, B, C, D)` (`state_le_hex` in `<4I` little-endian order). Converting between pre-feed-forward state and post-feed-forward digest is word-wise addition/subtraction of `(0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476)` modulo `2^32`. All `target_hex` fields in `preimages.json`, `padded_preimages.json`, and `replication/*.json` use post-feed-forward digests.
 
-```
-Q_i = Q_{i−1} + ROTL( Q_{i−4} + f(Q_{i−1}, Q_{i−2}, Q_{i−3}) + K_i + W_{g(i)} , s_i )
-```
+## Method Summary
 
-and it can be solved for the message word:
+Full derivations and per-step constructions are in [`METHOD.md`](METHOD.md):
 
-```
-W_{g(i)} = ROTR(Q_i − Q_{i−1}, s_i) − Q_{i−4} − f(Q_{i−1}, Q_{i−2}, Q_{i−3}) − K_i
-```
+1. **Register parameterization:** Treat step registers `Q_0 … Q_{N−5}` as unknowns instead of message words `W_0 … W_15`. Inverting each step yields `W_{g(i)}` directly, while the target fixes `Q_{N−4} … Q_{N−1}`.
+2. **Reuse equations & register bindings:** From step 16 onward, round 2 reuses round 1's message words (`N − 16` equations `C_t`). Setting selected registers to `0`, `~0`, or equal neighbors collapses `F` and `G` multiplexers into pass-throughs, resolving most equations explicitly.
+3. **Arithmetic mod `2^32 − 1`, carry-noise tables, and CRT:** Remaining coupled blocks collapse to linear congruences `λ · x + β + ν ≡ 0 (mod 2^32 − 1)` (since `ROTL(x, s) ≡ 2^s · x (mod 2^32 − 1)`), solved over ranked carry-noise tables `ν`, Chinese Remainder Theorem lifting when `gcd(λ, 2^32 − 1) > 1`, and selector-bit guessing (`z31.c`).
+4. **Target-mask elimination at 33 steps (`N33-T`):** `D1` enforced `Q7 = Q6` via `C30`, creating a target-dependent mask `(K)` wall of weight `wt(T29 ^ T28)` (and `wt(T29 ^ Q28)` at 33 steps). `N33-T` instead binds `Q28 = Q29` (target word `A`), making `G(Q29, Q28, Q27) = Q29` constant and eliminating `(K)` for any target.
 
-So the unknowns are the registers. The target fixes the last four, and any choice of
-the others gives a message.
+## Check It Yourself
 
-**2. Message reuse gives equations.** From step 16 on, MD5 uses the same 16 message
-words again. Each reuse means: the word computed from the round-2 registers must equal
-the word computed from the round-1 registers. For 31 steps that is 15 equations in 27
-unknown registers.
-
-**3. Register bindings switch off the nonlinearity.** MD5's functions F and G are
-bitwise multiplexers. If you fix some registers to `0` or `~0`, or set two of them equal
-(for example `Q12 = 0, Q13 = ~0, Q16 = Q15`), F and G turn into simple pass-throughs. With
-the right set of bindings, the equations can be solved one after the other, exactly and
-without search. Finding such sets was an automated search.
-
-**4. Whatever stays coupled is solved modulo 2^32 − 1.** In that ring, rotation is an
-exact multiplication, `ROTL(x, s) ≡ 2^s · x`, and a 32-bit addition differs from the
-integer sum only by its carry. A coupled block becomes a linear congruence
-
-```
-λ · x + β + ν ≡ 0   (mod 2^32 − 1)
-```
-
-The carry noise `ν` takes only a few values. The solver tries the most frequent ones,
-solves for `x`, and recomputes every candidate exactly.
-
-How far this gets:
-
-| steps | what remains after the bindings | cost per preimage |
-|---|---|---|
-| 29–31 | nothing: small linear blocks, plus at most two multiplexers handled by guessing | seconds on one core |
-| 32 | one 32-bit check, plus a "soft binding" `Q7 = Q6` enforced through another equation | about 2^43.5 cheap steps (GPU) |
-| 33 | the same as 32, because step 33 only fixes one more register per trial | similar (GPU) |
-
-## Next: 34 steps
-
-The 34-step search is prepared but was never run to a hit. Design F1 leaves a single
-hard coupling, which is "absorbed" (assumed to take a simple form, then checked exactly).
-A measurement run on one RTX 4090 gave an expected **10.4 GPU hours per hit**, about 4–6
-USD of rented GPU time. Code, noise tables and the run command are in
-[`research/4_n34/`](research/README.md#4_n34-the-next-step-34-steps-prepared-not-solved).
-From 35 steps on, this approach runs out of bindings, and a new idea is needed.
-
-## Timeline
-
-- **22 Sep 2026:** first preimages for 29, 30 and 31 steps (an earlier, slower method:
-  for 31 steps, 30 random targets in 338 s on 14 threads).
-- **23 Sep 2026:** 32 steps on a rented GPU. Padded hash with 29, 30 and 31 steps on CPU.
-- **24 Sep 2026:** 33 steps on four rented GPUs.
-- **25 Sep 2026:** the fast CPU solvers in this repository (`solver/z29.c`, `z30.c`,
-  `z31.c`).
-- **After that, the results sat around for two months.** I didn't work on them further.
-- **29 Nov 2026:** I re-checked everything under exactly the task definition of the
-  current record and ran the CPU solvers on the record's target (128 one-bits). Then I
-  published this repository.
-
-## Check it yourself
-
-```
-python3 verify.py                          # checks every preimage in this repository
-python3 solve.py                           # new 31-step preimage of 128 one-bits
+```bash
+python3 verify.py                          # checks RFC 1321 + Zaikin + all 116 preimages (< 0.1 s)
+python3 solve.py                           # finds a new 31-step preimage of 128 one-bits
 python3 solve.py --steps 29 <32 hex>       # 29, 30 or 31 steps, any 128-bit target
 python3 solve.py --seed 5 <32 hex>         # different seed, different preimage
-solver/gpu/replay.sh 32                    # replay the 32-step GPU hit on one CPU core
-solver/gpu/replay.sh 33                    # same for 33 steps (about 2 GB RAM)
+solver/gpu/replay.sh 32                    # replay the 32-step GPU hit on 1 CPU core
+solver/gpu/replay.sh 33                    # replay the 33-step GPU hit on 1 CPU core (~2 GB RAM)
 ```
 
-You need Python 3 (standard library only). The solvers also need `gcc`, and the replays
-need `g++`. The CUDA files in `solver/gpu/` build with `nvcc -O3 -arch=native`.
-
-`verify.py` is independent of all solvers. Before it checks anything, it tests itself:
-with all 64 steps it reproduces `hashlib.md5`, and with 29 steps it reproduces Zaikin's
-published preimage of 128 one-bits. The second test shows that it computes exactly the
-same function as the record paper. For every block, it also checks that one step more or
-one step less does not hit the target.
-
-## Task
-
-The task is exactly the one in O. Zaikin's work (CP 2024, and the 2026 preprint
-*Preimage attacks on round-reduced MD5, SHA-1, and SHA-256 using parameterized SAT
-solver*, Sect. 8.3):
-
-- one 512-bit message block, all bits free;
-- standard MD5 initial value `67452301 efcdab89 98badcfe 10325476`;
-- only the first N steps of the compression function (steps 0..N−1);
-- the final feed-forward (adding the initial value) is kept, and there is no padding;
-- the output must equal the given hash in all 128 bits.
-
-## Context
-
-| | MD5 steps | reported cost |
-|---|---|---|
-| Legendre, Dequen, Krajecki (SECRYPT 2012) | 28 | SAT solver |
-| Zaikin (2026 preprint, Table 9) | 29 | 4 d 17 h on 192 cores |
-| this repository | 31 | seconds on one CPU core |
-| this repository | 33 | one hit for one target, about 3.3 USD on rented GPUs |
-
-The methods are not SAT encodings. They are dedicated algebraic constructions on MD5's
-step structure (see "How it works" and [`METHOD.md`](METHOD.md)).
-
-This is published as is. The project is a few months old; when I looked, I couldn't find
-anything comparable on this topic.
+For `N33-T` (`solver/n33t/`, requires x86-64 with SSE4.1 + OpenMP), see [`solver/n33t/README.md`](solver/n33t/README.md).
 
 ## Files
 
-| file | content |
+| Path | Content |
 |---|---|
-| `METHOD.md` | how the preimages were found: approaches, constructions, verification |
-| `verify.py` | standalone verifier and reference implementation |
-| `preimages.json` | compression-function preimages (29–33 steps) |
-| `padded_preimages.json` | padded-hash preimages (29–31 steps) |
-| `solve.py` | compiles and runs a CPU solver, then verifies the result |
-| `solver/z29.c`, `z30.c`, `z31.c` | CPU solvers, any target |
-| `solver/gpu/d1n32.cu`, `d1n33.cu` | GPU solvers for 32 and 33 steps, fixed target |
-| `solver/gpu/replay.sh` | CPU replay of the GPU batch that found each hit |
-| `research/` | all research code in development order: binding searches, prototypes, noise tables, the padded solvers, and the prepared 34-step search ([`research/README.md`](research/README.md)) |
-
-All solver files are unchanged since Sep 2026. Their SHA-256 hashes:
-
-```
-574b9148502f110aa60d0d06c2f682fa1b0060d6ffe8dd0cb6948becf9bfa3a1  solver/z29.c   (2026-09-25)
-cd0b4511f44bcb4ae95041f89d6d08cf0d724af5560e629aac722d29c25cba01  solver/z30.c   (2026-09-25)
-8593a86e3ac7b66521a5398495d63978436d706396a0215cbcf7678fa19703f7  solver/z31.c   (2026-09-25)
-c7dc4eaa0bd41a5e148100599a3ffcf5ccdd2588ba174d7090082323f4664033  solver/gpu/d1n32.cu   (2026-09-23)
-8772601ad248ebca3461151a22c656ff30096a02ac6ca0fba6f09bc793dc7387  solver/gpu/d1n33.cu   (2026-09-24)
-```
+| [`METHOD.md`](METHOD.md) | Algebraic constructions, `N33-T`, zero-residual, padded, `D1`, `F1`, and verification |
+| [`verify.py`](verify.py) | Standalone zero-dependency verifier (RFC 1321 + Zaikin + all 116 preimages + negative controls) |
+| [`preimages.json`](preimages.json) | 14 compression-function preimages (29–33 steps, including 3 `N33-T` random-target CPU hits) |
+| [`padded_preimages.json`](padded_preimages.json) | 12 padded-hash preimages (2-block 119-byte N29–N31 + 1-block 55-byte N29–N30) |
+| [`replication/`](replication/) | 90 verified compression preimages (30 random targets each for N29, N30, N31) |
+| [`solve.py`](solve.py) | Compiles and runs `solver/z29.c`–`z31.c`, then verifies the result |
+| [`solver/z29.c`](solver/z29.c), [`z30.c`](solver/z30.c), [`z31.c`](solver/z31.c) | Zero-residual 1-core CPU solvers for any target (29–31 steps) |
+| [`solver/n33t/`](solver/n33t/) | Arbitrary-target 33-step CPU solver (`n33t_laeufer.c`, DAG emitter `emit_c.c`, build scripts, docs) |
+| [`solver/gpu/`](solver/gpu/) | Fixed-target 32- and 33-step GPU solvers (`d1n32.cu`, `d1n33.cu`) and CPU `replay.sh` |
+| [`research/`](research/) | Research prototypes, binding searches, noise tables, padded solvers, and prepared 34-step `F1` ([`research/README.md`](research/README.md)) |
 
 ## Citation
 
-If you use this work, please cite it as:
-
 ```bibtex
 @misc{ioannidis2026md5,
-  title={Preimages for Step-Reduced {MD5}: 29 to 33 Steps},
+  title={Preimages for Step-Reduced {MD5}: 17 to 33 Steps},
   author={Ioannidis, Nikolaos},
   year={2026},
   publisher={GitHub},
@@ -226,4 +112,4 @@ If you use this work, please cite it as:
 
 ## License
 
-MIT, see `LICENSE`.
+MIT, see [`LICENSE`](LICENSE).
