@@ -7,7 +7,7 @@ Usage:  python3 solve.py [--steps 29|30|31] [--seed S] [TARGET_HEX]
 Compiles solver/z<steps>.c (needs gcc or cc), converts the target hash into the internal state
 before feed-forward (state word = hash word - IV word mod 2^32), runs the solver on one core
 until the first preimage, and checks the block with the independent code in verify.py.
-The 32- and 33-step solvers need a GPU; see solver/gpu/.
+For 32 steps (fixed target, GPU) see solver/gpu/; for 33 steps see solver/n33t/ (arbitrary targets on CPU) and solver/gpu/ (D1 on GPU).
 """
 import argparse
 import os

@@ -125,7 +125,7 @@ def main():
     self_test()
     with open(os.path.join(here, "preimages.json")) as fh:
         entries = json.load(fh)
-    if args.block:
+    if args.block is not None:
         target = args.target or next(e["target_hex"] for e in entries if e["steps"] == args.steps)
         out = md5_compress(bytes.fromhex(args.block), args.steps).hex()
         print(f"steps={args.steps}  target={target}  output={out}  {'OK' if out == target else 'FAIL'}")
