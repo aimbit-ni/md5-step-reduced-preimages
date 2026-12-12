@@ -32,7 +32,7 @@ Previously published practical baseline for comparison: O. Zaikin (CP 2024; Cons
 Notes on datasets:
 - **17–28 steps (`qcomp`):** Measured across 120 targets (10 per N) on 1 core of an Intel Xeon E5-2650 v2 (vs. CaDiCaL 1.5.3 SAT: 19.92 s median at N27, 0/2 at 60 s for N28). The automated solver compiler is published separately in [`aimbit-ni/qcomp`](https://github.com/aimbit-ni/qcomp).
 - **29–31 steps (`solver/z29.c`–`z31.c`, `replication/`):** Across 30 unbiased random targets (`Random(20260830)`), total 1-core CPU time for `z31` / `qcomp` is 168.9–196.9 s (~26× less CPU time than the 337.6 s on 14 threads = 4,726 CPU-s of `n3x_single_check.c`). All 90 single-check replication blocks (30 per N) are in [`replication/`](replication/).
-- **33-step arbitrary-target CPU (`N33-T`):** `z01`–`z04` were fixed deterministically in advance as `SHA-256("q8-n33t-ziel-20260929-i")[:16]` (pre-feed-forward working state). Three (`z01` 17.4 min / 11 cores, `z02` 3.2 min / 12 cores, `z03` 39.0 min / 12 cores) are verified in `preimages.json`; `z04` reached `2.82 × 10^9` `C18` trials (`0.66 × 2^32`) in 20 min on 12 cores without a hit.
+- **33-step arbitrary-target CPU (`N33-T`):** `z01`–`z04` were fixed deterministically in advance as `SHA-256("q8-n33t-ziel-20260929-i")[:16]` (pre-feed-forward working state). Three (`z01` 17.4 min / 11 cores, `z02` 3.2 min / 12 cores, `z03` 39.0 min / 12 cores) are verified in `preimages.json`; `z04` reached `2.82 × 10^9` `C18` trials (`0.66 × 2^32`) in 20 min on 12 cores without a hit. The portable ARM64 NEON + x86-64 SSE4.1 build (`solver/n33t/n33t_portable.c`) achieves `292,161 C18/s` on 1 thread (~4.08 core-hours mean) and `1,312,780 C18/s` on 8 threads (~54.5 min mean) on Apple M1 Max.
 - **32–33 steps (`D1` GPU):** Solved once for the fixed random benchmark target `57c2f3a76010126e6e8a62ba38044d80` (digest of pre-feed-forward state `569fae40d764447e70ada721c2af1a70`). `solver/gpu/replay.sh` replays the exact hit batch on 1 CPU core (73 s for N32, 184 s for N33).
 
 ### Full Merkle–Damgård Padded MD5 (`md5-padded`, 29–31 steps)
@@ -81,7 +81,7 @@ solver/gpu/replay.sh 32                    # replay the 32-step GPU hit on 1 CPU
 solver/gpu/replay.sh 33                    # replay the 33-step GPU hit on 1 CPU core (~2 GB RAM)
 ```
 
-For `N33-T` (`solver/n33t/`, requires x86-64 with SSE4.1 + OpenMP), see [`solver/n33t/README.md`](solver/n33t/README.md).
+For `N33-T` (`solver/n33t/`, portable ARM64 NEON + x86-64 SSE4.1 `n33t_portable.c` or x86-64 OpenMP `n33t_laeufer.c`), see [`solver/n33t/README.md`](solver/n33t/README.md).
 
 ## Files
 
@@ -94,7 +94,7 @@ For `N33-T` (`solver/n33t/`, requires x86-64 with SSE4.1 + OpenMP), see [`solver
 | [`replication/`](replication/) | 90 verified compression preimages (30 random targets each for N29, N30, N31) |
 | [`solve.py`](solve.py) | Compiles and runs `solver/z29.c`–`z31.c`, then verifies the result |
 | [`solver/z29.c`](solver/z29.c), [`z30.c`](solver/z30.c), [`z31.c`](solver/z31.c) | Zero-residual 1-core CPU solvers for any target (29–31 steps) |
-| [`solver/n33t/`](solver/n33t/) | Arbitrary-target 33-step CPU solver (`n33t_laeufer.c`, DAG emitter `emit_c.c`, build scripts, docs) |
+| [`solver/n33t/`](solver/n33t/) | Arbitrary-target 33-step CPU solver (portable `n33t_portable.c` for ARM64 NEON / x86-64 SSE4.1 + `n33t_laeufer.c`, `emit_c.c`, docs) |
 | [`solver/gpu/`](solver/gpu/) | Fixed-target 32- and 33-step GPU solvers (`d1n32.cu`, `d1n33.cu`) and CPU `replay.sh` |
 | [`research/`](research/) | Research prototypes, binding searches, noise tables, padded solvers, and prepared 34-step `F1` ([`research/README.md`](research/README.md)) |
 
