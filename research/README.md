@@ -45,10 +45,9 @@ The solvers themselves are `../solver/z29.c`, `z30.c`, `z31.c`.
 | `gpu/d1gpu4.cu` | later version of the same search, used by the CPU builds |
 | `gpu/d1n33.cu` | the 33-step search (same file as `../solver/gpu/d1n33.cu`) |
 
-## 4_n34: the next step, 34 steps (prepared, not solved)
+## 4_n34: 34-step 1-block unpadded compression (prepared, not run to a hit)
 
-This is where a new record would start. The design and the GPU search are ready. On 24
-Sep 2026 only a 7-minute measurement run was made, without a hit.
+The design and GPU search code are implemented and throughput-tested. On 24 Sep 2026 only a 7-minute rate measurement was executed, without running to a hit.
 
 - **Design F1:** the D1 bindings without `Q11 = 0`, plus `Q28 = Q29 = Q30 = T30` (the first target
   register). One hard coupling remains, `F(Q11, Q10, Q9)` in `C31`. It is **absorbed** (`F := Q9`,

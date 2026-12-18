@@ -1,6 +1,11 @@
 # Preimages for Step-Reduced MD5: 17 to 33 Steps
 
-Verified preimages and solvers for the step-reduced MD5 compression function (**29–33 steps** in this repository, plus **17–28 step** algebraic compiler benchmarks) and for step-reduced **Merkle–Damgård padded MD5** (**29–31 steps**, 0 USD on CPU), together with a standalone, zero-dependency Python 3 verifier:
+Verified preimages and standalone solvers for step-reduced MD5 across three distinct settings:
+1. **1-block unpadded compression (`md5-compress`, 64 B):** 29–33 steps (plus 17–28 step algebraic compiler benchmarks).
+2. **1-block padded full hash (`padded_full_hash`, 55 B, RFC 1321):** 29–30 steps.
+3. **2-block padded full hash (`padded_full_hash`, 119 B, RFC 1321):** 29–31 steps.
+
+Included is a standalone, zero-dependency Python 3 verifier:
 
 ```bash
 python3 verify.py     # checks RFC 1321, Zaikin N29, and all 116 preimages (< 0.1 s)
@@ -11,7 +16,7 @@ python3 solve.py      # compiles and runs a 1-core 31-step solver (128 one-bits)
 
 ## Summary of Results
 
-### Compression Function (`md5-compress`, 17–33 steps)
+### 1. 1-Block Unpadded Compression (`md5-compress`, 64 B, 17–33 steps)
 
 One raw 64-byte block (512 free bits), standard MD5 IV (`67452301 efcdab89 98badcfe 10325476`), no padding, feed-forward included (see [Task Definition & Target Conventions](#task-definition--target-conventions)):
 
@@ -35,17 +40,17 @@ Notes on datasets:
 - **33-step arbitrary-target CPU (`N33-T`):** `z01`–`z04` were fixed deterministically in advance as `SHA-256("q8-n33t-ziel-20260929-i")[:16]` (pre-feed-forward working state). Three (`z01` 17.4 min / 11 cores, `z02` 3.2 min / 12 cores, `z03` 39.0 min / 12 cores) are verified in `preimages.json`; `z04` reached `2.82 × 10^9` `C18` trials (`0.66 × 2^32`) in 20 min on 12 cores without a hit. The portable ARM64 NEON + x86-64 SSE4.1 build (`solver/n33t/n33t_portable.c`) achieves `292,161 C18/s` on 1 thread (~4.08 core-hours mean) and `1,312,780 C18/s` on 8 threads (~54.5 min mean) on Apple M1 Max.
 - **32–33 steps (`D1` GPU):** Solved once for the fixed random benchmark target `57c2f3a76010126e6e8a62ba38044d80` (digest of pre-feed-forward state `569fae40d764447e70ada721c2af1a70`). `solver/gpu/replay.sh` replays the exact hit batch on 1 CPU core (73 s for N32, 184 s for N33).
 
-### Full Merkle–Damgård Padded MD5 (`md5-padded`, 29–31 steps)
+### 2. 1-Block & 2-Block Padded Full Hash (`padded_full_hash`, 55 B and 119 B, 29–31 steps)
 
 Standard RFC 1321 IV and padding (`0x80 || 0…0 || 64-bit little-endian bit length`), every compression truncated to `N` steps with feed-forward after every block:
 
-| Steps | Variant | Message Length | Targets Solved | Hardware & Cost |
-|---|---|---|---|---|
-| 29 | 1-block padded | 55 bytes | 3 / 3 random targets (`e1_n29`) | CPU (`qsuche`), 47.7–53.4 s on 36 cores, 0 USD |
-| **30** | 1-block padded | 55 bytes | **1 / 3** random targets (`e1_n30`; 2 timed out at 600 s on target-dependent outer check) | CPU (`qsuche`), 522.5 s on 24 cores, 0 USD |
-| 29 | 2-block padded | 119 bytes | 1 challenge + 3 / 3 random targets | CPU, < 1 min (`n29pad` / `qsuche`), 0 USD |
-| 30 | 2-block padded | 119 bytes | 1 challenge + 6 / 6 random targets | CPU, 80.5–173.1 s on 36 cores (`qsuche`) / ~10 min on 14 threads (`n30pad`), 0 USD |
-| **31** | 2-block padded (Design `J`) | 119 bytes | **6 / 7** targets (1 challenge + 5 / 6 random `SHA-256` targets; 1 timed out at 60 min / 8 threads) | CPU, block 2 in 30–1,425 s on 8–16 threads + block 1 in ~6–30 s, 0 USD |
+| Steps | Setting | Input Size | Targets Solved | Hardware & Cost |
+|---:|---|---:|---|---|
+| 29 | 1-block padded | 55 B | 3 / 3 random targets (`e1_n29`) | CPU, 47.7–53.4 s on 36 cores, 0 USD |
+| 30 | 1-block padded | 55 B | 1 / 3 random targets (`e1_n30`; 2 timed out at 600 s on target-dependent outer check) | CPU, 522.5 s on 24 cores, 0 USD |
+| 29 | 2-block padded | 119 B | 1 challenge + 3 / 3 random targets | CPU, < 1 min, 0 USD |
+| 30 | 2-block padded | 119 B | 1 challenge + 6 / 6 random targets | CPU, 80.5–173.1 s on 36 cores / ~10 min on 14 threads, 0 USD |
+| 31 | 2-block padded (Design `J`) | 119 B | 6 / 7 targets (1 challenge + 5 / 6 random `SHA-256` targets; 1 timed out at 60 min / 8 threads) | CPU, block 2 in 30–1,425 s on 8–16 threads + block 1 in ~6–30 s, 0 USD |
 
 `padded_preimages.json` contains **12 verified padded preimages**: 3 challenge 119-byte preimages (N29–N31), 5 additional 119-byte N31 replication targets (6 total for padded N31), 3 1-block 55-byte N29 preimages, and 1 1-block 55-byte N30 preimage.
 
