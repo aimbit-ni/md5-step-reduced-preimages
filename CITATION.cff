@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use these verified preimages, solvers, or verification scripts, please cite this repository along with the commit SHA."
+title: "Preimages for Step-Reduced MD5"
+type: software
+authors:
+  - family-names: Ioannidis
+    given-names: Nikolaos
+license: MIT
+repository-code: "https://github.com/aimbit-ni/md5-step-reduced-preimages"
+keywords:
+  - cryptanalysis
+  - preimage attack
+  - MD5
+  - step-reduced hash functions

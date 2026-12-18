@@ -1,4 +1,4 @@
-# Preimages for Step-Reduced MD5: 17 to 33 Steps
+# Preimages for Step-Reduced MD5
 
 Verified preimages and standalone solvers for step-reduced MD5 across three distinct settings:
 1. **1-block unpadded compression (`md5-compress`, 64 B):** 29–33 steps (plus 17–28 step algebraic compiler benchmarks).
@@ -105,13 +105,15 @@ For `N33-T` (`solver/n33t/`, portable ARM64 NEON + x86-64 SSE4.1 `n33t_portable.
 
 ## Citation
 
+See [`CITATION.cff`](CITATION.cff) (or GitHub's *Cite this repository* button). To reference a specific result, cite the commit SHA:
+
 ```bibtex
 @misc{ioannidis2026md5,
-  title={Preimages for Step-Reduced {MD5}: 17 to 33 Steps},
+  title={Preimages for Step-Reduced {MD5}},
   author={Ioannidis, Nikolaos},
   year={2026},
   publisher={GitHub},
-  howpublished={\url{https://github.com/aimbit-ni/md5-step-reduced-preimages}},
+  howpublished={\url{https://github.com/aimbit-ni/md5-step-reduced-preimages}}
 }
 ```
 
