@@ -10,6 +10,9 @@
 // Modes: noise <samples> <seed>              build noise tables for both 1-D equations (printed, top entries)
 //        bf <pairs> <seed>                   compare solver vs brute force over all 2^32 values (slow, few pairs)
 //        run <pairs> <seed> [K1 K3]          main loop, statistics; prints any full hit (all equations incl. C18)
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

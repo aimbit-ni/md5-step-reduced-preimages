@@ -11,6 +11,9 @@
 // every candidate checked exactly; then C23 -> Q23, C27 -> Q8, single residual check C24.
 // Usage: j31 test <seed>            (self-tests: noise coverage, 3-block, pipeline with full equation check)
 //        j31 run <seed> <zmax> <maxpairs> <K> [firstpair]
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
