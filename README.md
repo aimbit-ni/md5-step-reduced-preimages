@@ -8,11 +8,11 @@ Verified preimages and standalone solvers for step-reduced MD5 across three dist
 Included is a standalone, zero-dependency Python 3 verifier:
 
 ```bash
-python3 verify.py     # checks RFC 1321, Zaikin N29, and all 116 preimages (< 0.1 s)
+python3 verify.py     # checks RFC 1321, Zaikin N29, and all 121 preimages (< 0.1 s)
 python3 solve.py      # compiles and runs a 1-core 31-step solver (128 one-bits)
 ```
 
-`verify.py` self-tests against RFC 1321 (`64 steps = hashlib.md5`) and Zaikin's published 29-step all-ones preimage, verifies all **14 compression-function preimages** in [`preimages.json`](preimages.json), all **12 padded preimages** in [`padded_preimages.json`](padded_preimages.json), and all **90 replication blocks** in [`replication/`](replication/), and checks `N ± 1` step-count and 1-bit input-flip negative controls for every entry.
+`verify.py` self-tests against RFC 1321 (`64 steps = hashlib.md5`) and Zaikin's published 29-step all-ones preimage, verifies all **14 compression-function preimages** in [`preimages.json`](preimages.json), all **17 padded preimages** in [`padded_preimages.json`](padded_preimages.json), and all **90 replication blocks** in [`replication/`](replication/), and checks `N ± 1` step-count and 1-bit input-flip negative controls for every entry.
 
 ## Summary of Results
 
@@ -47,12 +47,12 @@ Standard RFC 1321 IV and padding (`0x80 || 0…0 || 64-bit little-endian bit len
 | Steps | Setting | Input Size | Targets Solved | Hardware & Cost |
 |---:|---|---:|---|---|
 | 29 | 1-block padded | 55 B | 3 / 3 random targets (`e1_n29`) | CPU, 47.7–53.4 s on 36 cores, 0 USD |
-| 30 | 1-block padded | 55 B | 1 / 3 random targets (`e1_n30`; 2 timed out at 600 s on target-dependent outer check) | CPU, 522.5 s on 24 cores, 0 USD |
+| **30** | 1-block padded (`solver/md5_1blk_padded_n30.c`) | 55 B | **5 / 5** random `SHA-256` targets (plus 1 prior `e1_n30` hit) | CPU (3T Apple M1 Max, NEON): `9.64–107.02 s` (**`28.92 s` median**, 0 USD) |
 | 29 | 2-block padded | 119 B | 1 challenge + 3 / 3 random targets | CPU, < 1 min, 0 USD |
 | 30 | 2-block padded | 119 B | 1 challenge + 6 / 6 random targets | CPU, 80.5–173.1 s on 36 cores / ~10 min on 14 threads, 0 USD |
 | 31 | 2-block padded (Design `J`) | 119 B | 6 / 7 targets (1 challenge + 5 / 6 random `SHA-256` targets; 1 timed out at 60 min / 8 threads) | CPU, block 2 in 30–1,425 s on 8–16 threads + block 1 in ~6–30 s, 0 USD |
 
-`padded_preimages.json` contains **12 verified padded preimages**: 3 challenge 119-byte preimages (N29–N31), 5 additional 119-byte N31 replication targets (6 total for padded N31), 3 1-block 55-byte N29 preimages, and 1 1-block 55-byte N30 preimage.
+`padded_preimages.json` contains **17 verified padded preimages**: 3 challenge 119-byte preimages (N29–N31), 5 additional 119-byte N31 replication targets (6 total for padded N31), 3 1-block 55-byte N29 preimages, and 6 1-block 55-byte N30 preimages (1 prior `e1_n30` + 5 arbitrary random `SHA-256` targets via `solver/md5_1blk_padded_n30.c`).
 
 ## Task Definition & Target Conventions
 
@@ -78,7 +78,7 @@ Full derivations and per-step constructions are in [`METHOD.md`](METHOD.md):
 ## Check It Yourself
 
 ```bash
-python3 verify.py                          # checks RFC 1321 + Zaikin + all 116 preimages (< 0.1 s)
+python3 verify.py                          # checks RFC 1321 + Zaikin + all 121 preimages (< 0.1 s)
 python3 solve.py                           # finds a new 31-step preimage of 128 one-bits
 python3 solve.py --steps 29 <32 hex>       # 29, 30 or 31 steps, any 128-bit target
 python3 solve.py --seed 5 <32 hex>         # different seed, different preimage
@@ -93,12 +93,12 @@ For `N33-T` (`solver/n33t/`, portable ARM64 NEON + x86-64 SSE4.1 `n33t_portable.
 | Path | Content |
 |---|---|
 | [`METHOD.md`](METHOD.md) | Algebraic constructions, `N33-T`, zero-residual, padded, `D1`, `F1`, and verification |
-| [`verify.py`](verify.py) | Standalone zero-dependency verifier (RFC 1321 + Zaikin + all 116 preimages + negative controls) |
+| [`verify.py`](verify.py) | Standalone zero-dependency verifier (RFC 1321 + Zaikin + all 121 preimages + negative controls) |
 | [`preimages.json`](preimages.json) | 14 compression-function preimages (29–33 steps, including 3 `N33-T` random-target CPU hits) |
-| [`padded_preimages.json`](padded_preimages.json) | 12 padded-hash preimages (2-block 119-byte N29–N31 + 1-block 55-byte N29–N30) |
+| [`padded_preimages.json`](padded_preimages.json) | 17 padded-hash preimages (2-block 119-byte N29–N31 + 1-block 55-byte N29–N30) |
 | [`replication/`](replication/) | 90 verified compression preimages (30 random targets each for N29, N30, N31) |
 | [`solve.py`](solve.py) | Compiles and runs `solver/z29.c`–`z31.c`, then verifies the result |
-| [`solver/z29.c`](solver/z29.c), [`z30.c`](solver/z30.c), [`z31.c`](solver/z31.c) | Zero-residual 1-core CPU solvers for any target (29–31 steps) |
+| [`solver/z29.c`](solver/z29.c), [`z30.c`](solver/z30.c), [`z31.c`](solver/z31.c), [`md5_1blk_padded_n30.c`](solver/md5_1blk_padded_n30.c) | CPU solvers for arbitrary targets (29–31 steps unpadded; 30 steps 55-byte 1-block padded) |
 | [`solver/n33t/`](solver/n33t/) | Arbitrary-target 33-step CPU solver (portable `n33t_portable.c` for ARM64 NEON / x86-64 SSE4.1 + `n33t_laeufer.c`, `emit_c.c`, docs) |
 | [`solver/gpu/`](solver/gpu/) | Fixed-target 32- and 33-step GPU solvers (`d1n32.cu`, `d1n33.cu`) and CPU `replay.sh` |
 | [`research/`](research/) | Research prototypes, binding searches, noise tables, padded solvers, and prepared 34-step `F1` ([`research/README.md`](research/README.md)) |
