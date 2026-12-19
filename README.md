@@ -11,7 +11,7 @@ Verified preimages and portable C11 CPU solvers (Linux `x86_64` / `arm64`, macOS
 Requires only `python3` (standard library) and a C11 compiler (`cc`, `gcc`, or `clang`). `solve.py` compiles into your system temp folder (`/tmp`, never writing binaries into the repo) and checks every recovered preimage with `verify.py` (`N ± 1` and 1-bit-flip negative controls).
 
 ```bash
-# Verify RFC 1321, Zaikin's published N29 hit, and all 122 stored preimages (< 0.1 s)
+# Verify RFC 1321, Zaikin's published N29 hit, and all 125 stored preimages (< 0.1 s)
 python3 -B verify.py
 
 # Solve LIVE on your own string or fresh OS randomness
@@ -22,7 +22,7 @@ python3 -B solve.py --setting 2blk-padded --steps 31 --target-text "hi" # 31-ste
 python3 -B solve.py --steps 33 --target-text "hi" --threads 8           # 33-step compression (N33-T Bit-DP)
 ```
 
-`verify.py` self-tests against RFC 1321 (`64 steps = hashlib.md5`) and Zaikin's published 29-step all-ones preimage, verifies all **14 compression-function preimages** in [`preimages.json`](preimages.json), all **18 padded preimages** in [`padded_preimages.json`](padded_preimages.json), and all **90 replication blocks** in [`replication/`](replication/) (**122/122 total**).
+`verify.py` self-tests against RFC 1321 (`64 steps = hashlib.md5`) and Zaikin's published 29-step all-ones preimage, verifies all **17 compression-function preimages** in [`preimages.json`](preimages.json), all **18 padded preimages** in [`padded_preimages.json`](padded_preimages.json), and all **90 replication blocks** in [`replication/`](replication/) (**125/125 total**).
 
 ## Summary of Results
 
@@ -37,9 +37,9 @@ One raw 64-byte block (512 free bits), standard MD5 IV (`67452301 efcdab89 98bad
 | 29 | Zero-residual (`solver/z29.c` / `qcomp`) | 30 / 30 random + `ff..ff`, `00..00` | 1 CPU core | 0.032 s (`qcomp`) / 0.14 s (`z29`) median on E5-2650 v2; 0.12 s `ff..ff` median on E5-2697 v2 |
 | 30 | Zero-residual (`solver/z30.c` / `qcomp`) | 30 / 30 random + `ff..ff`, `00..00` | 1 CPU core | 0.088 s (`qcomp`) / 1.42 s (`z30`) median on E5-2650 v2; 0.77 s `ff..ff` median on E5-2697 v2 |
 | **31** | Zero-residual (`solver/z31.c` / `qcomp`) | 30 / 30 random + `ff..ff`, `00..00` | 1 CPU core | **3.55 s** (`qcomp`) / **3.47 s** (`z31`) median on E5-2650 v2 (~26× less CPU time than the `2^32` single-check sweep); 7.7 s `ff..ff` median on E5-2697 v2 |
-| 32 | Design `D1` (`solver/gpu/d1n32.cu`), fixed target | 1 random benchmark target | 1 rented RTX 4090 | 38.6 min (~0.56 USD); CPU replay 73 s |
+| 32 | Dual-engine CPU (`solver/n32_1blk_cpu.c`) + `D1` (`solver/gpu/d1n32.cu`) | **3 / 3** (`2` high-`Mg` `wt=20` CPU `kfree` + `1` `wt=11` `D1`) | Apple M1 Max CPU / RTX 4090 | `0.015 s` 1C CPU slice recovery (`267.3k C18/s` at `wt=10`); `kfree` uniform `2^{45.28}` (`6.47k C18/s`); prior GPU 38.6 min (CPU replay 73 s) |
 | 33 | Design `D1` (`solver/gpu/d1n33.cu`), fixed target | 1 random benchmark target | 4 rented RTX 4090 | 48 min (~3.3 USD across rounds 1–2); CPU replay 184 s |
-| **33** | **`N33-T`** (`solver/n33t/`), **arbitrary random targets** | **3 / 4** (`z01`–`z03`; `z04` timed out at 20 min) | 11–12 CPU cores (Xeon E5-2697 v2) | **3.2–39.0 min** wall (`z02` 3.2 min, `z01` 17.4 min, `z03` 39.0 min); **6.0–6.4 core-hours** (~30 min mean on 12 cores), 0 USD |
+| **33** | **`N33-T` + Fused Bit-DP** (`solver/n33t/n33t_bitdp.c`), **arbitrary random targets** | **4 / 4** (`z01`–`z04`) | Apple M1 Max (8T CPU) & Xeon E5-2697 v2 | **`6.39M C18/s` peak** (`3.07M–4.18M C18/s` across `z01`–`z04`, `4.7×–10.2×` speedup); `z04` solved in **`146.18 s`** on 8T M1 Max; `z01`–`z03` in `3.2–39.0 min` on 11–12T Xeon, 0 USD |
 | 34 | Design `F1` (`research/4_n34/`), **prepared only** | Not run to a hit | 1 RTX 4090 (7-min rate run) | 115,000 `C18` trials/s (~10.4 GPU-hours expected per hit) |
 
 Previously published practical baseline for comparison: O. Zaikin (CP 2024; Constraints 2026) reached 29 steps in 4 days 17 hours on 192 CPU cores (904 core-days) via parameterized SAT.
@@ -47,8 +47,8 @@ Previously published practical baseline for comparison: O. Zaikin (CP 2024; Cons
 Notes on datasets:
 - **17–28 steps (`qcomp`):** Measured across 120 targets (10 per N) on 1 core of an Intel Xeon E5-2650 v2 (vs. CaDiCaL 1.5.3 SAT: 19.92 s median at N27, 0/2 at 60 s for N28). The automated solver compiler is published separately in [`aimbit-ni/qcomp`](https://github.com/aimbit-ni/qcomp).
 - **29–31 steps (`solver/z29.c`–`z31.c`, `replication/`):** Across 30 unbiased random targets (`Random(20260830)`), total 1-core CPU time for `z31` / `qcomp` is 168.9–196.9 s (~26× less CPU time than the 337.6 s on 14 threads = 4,726 CPU-s of `n3x_single_check.c`). All 90 single-check replication blocks (30 per N) are in [`replication/`](replication/).
-- **33-step arbitrary-target CPU (`N33-T`):** `z01`–`z04` were fixed deterministically in advance as `SHA-256("q8-n33t-ziel-20260929-i")[:16]` (pre-feed-forward working state). Three (`z01` 17.4 min / 11 cores, `z02` 3.2 min / 12 cores, `z03` 39.0 min / 12 cores) are verified in `preimages.json`; `z04` reached `2.82 × 10^9` `C18` trials (`0.66 × 2^32`) in 20 min on 12 cores without a hit. The portable ARM64 NEON + x86-64 SSE4.1 build (`solver/n33t/n33t_portable.c`) achieves `292,161 C18/s` on 1 thread (~4.08 core-hours mean) and `1,312,780 C18/s` on 8 threads (~54.5 min mean) on Apple M1 Max.
-- **32–33 steps (`D1` GPU):** Solved once for the fixed random benchmark target `57c2f3a76010126e6e8a62ba38044d80` (digest of pre-feed-forward state `569fae40d764447e70ada721c2af1a70`). `solver/gpu/replay.sh` replays the exact hit batch on 1 CPU core (73 s for N32, 184 s for N33).
+- **33-step arbitrary-target CPU (`N33-T` & Fused Bit-DP):** `z01`–`z04` were fixed deterministically in advance as `SHA-256("q8-n33t-ziel-20260929-i")[:16]` (pre-feed-forward working state). All four (`z01` 17.4 min / 11 Xeon cores, `z02` 3.2 min / 12 Xeon cores, `z03` 39.0 min / 12 Xeon cores, and `z04` 146.18 s / 8 Apple M1 Max threads) are verified in `preimages.json`. Fusing Stage-2 forward carry-automaton reachability (`FWD_Q6[216][256]`, 55 KB L1 LUT) directly into Stage-1 signed-digit DFS in `solver/n33t/n33t_bitdp.c` pushes 8-thread Apple M1 Max throughput to **`6.39M C18/s` peak** and **`3.07M–4.18M C18/s`** across `z01`–`z04`.
+- **32-step 1-block CPU (`n32_1blk_cpu.c`) & historical `D1` GPU:** `solver/n32_1blk_cpu.c` provides both upgraded `D1` carry-automaton Bit-DP (`O(2^{32 + wt(T28 ^ T29)})`, re-recovering the `57c2f3a7...` witness from its outer slice in `0.015 s` on 1 CPU core) and target-independent `(K)`-free Engine B (`O(2^{45.28})` uniformly across all targets, including two new verified `wt(T28 ^ T29) = 20` CPU witnesses in `preimages.json`). `solver/gpu/replay.sh` also replays the historical `D1` batches on 1 CPU core (73 s for N32, 184 s for N33).
 
 ### 2. 1-Block & 2-Block Padded Full Hash (`padded_full_hash`, 55 B and 119 B, 29–31 steps)
 
@@ -90,7 +90,7 @@ Full derivations and per-step constructions are in [`METHOD.md`](METHOD.md):
 Works out of the box on Linux (`x86_64` / `arm64`, GCC/Clang), macOS, and Windows WSL2:
 
 ```bash
-python3 -B verify.py                                                    # checks RFC 1321 + Zaikin + all 122 preimages (< 0.1 s)
+python3 -B verify.py                                                    # checks RFC 1321 + Zaikin + all 125 preimages (< 0.1 s)
 python3 -B solve.py --steps 31 --target-text "your-own-test-2026"       # live 31-step preimage on your own target
 python3 -B solve.py --steps 29 --random                                 # live 29-step preimage on fresh os.urandom()
 python3 -B solve.py --steps 31 <32 hex>                                 # 29, 30, 31 or 33 steps, any 128-bit hex target
@@ -108,19 +108,19 @@ For `N33-T` (`solver/n33t/`, portable ARM64 NEON + x86-64 SSE4.1 + scalar `n33t_
 | Path | Content |
 |---|---|
 | [`METHOD.md`](METHOD.md) | Algebraic constructions, `N33-T`, zero-residual, padded, `D1`, `F1`, and verification |
-| [`verify.py`](verify.py) | Standalone zero-dependency verifier (RFC 1321 + Zaikin + all 122 preimages + negative controls) |
-| [`preimages.json`](preimages.json) | 14 compression-function preimages (29–33 steps, including 3 `N33-T` random-target CPU hits) |
+| [`verify.py`](verify.py) | Standalone zero-dependency verifier (RFC 1321 + Zaikin + all 125 preimages + negative controls) |
+| [`preimages.json`](preimages.json) | 17 compression-function preimages (29–33 steps, including 4/4 `N33-T` random-target CPU hits and 3 `N=32` witnesses) |
 | [`padded_preimages.json`](padded_preimages.json) | 18 padded-hash preimages (2-block 119-byte N29–N31 + 1-block 55-byte N29–N30) |
 | [`replication/`](replication/) | 90 verified compression preimages (30 random targets each for N29, N30, N31) |
 | [`solve.py`](solve.py) | Compiles into `/tmp` and runs `z29.c`–`z31.c`, `n33t_bitdp.c`, `md5_1blk_padded_n30.c`, or `md5_2blk_padded_n31.c`, then verifies via `verify.py` |
-| [`solver/`](solver/) | CPU solvers (`z29.c`–`z31.c`, `md5_1blk_padded_n30.c`, `md5_2blk_padded_n31.c`, `n33t/`, `gpu/`) |
+| [`solver/`](solver/) | CPU solvers (`z29.c`–`z31.c`, `n32_1blk_cpu.c`, `md5_1blk_padded_n30.c`, `md5_2blk_padded_n31.c`, `n33t/`, `gpu/`) |
 | [`solver/n33t/`](solver/n33t/) | Arbitrary-target 33-step CPU solvers (`n33t_bitdp.c`, `n33t_portable.c`, `n33t_laeufer.c`, `Makefile`, docs) |
 | [`solver/gpu/`](solver/gpu/) | Fixed-target 32- and 33-step GPU solvers (`d1n32.cu`, `d1n33.cu`) and CPU `replay.sh` |
 | [`research/`](research/) | Research prototypes, binding searches, noise tables, padded solvers, and prepared 34-step `F1` ([`research/README.md`](research/README.md)) |
 
 ## Related Repositories
 
-- [`aimbit-ni/step-reduced-hash-preimages`](https://github.com/aimbit-ni/step-reduced-hash-preimages) — unified 44-family archive (512 verified preimages, 65 live solvers, single-file `mini_verify.py`)
+- [`aimbit-ni/step-reduced-hash-preimages`](https://github.com/aimbit-ni/step-reduced-hash-preimages) — unified 44-family archive (606 verified preimages, 80 live solvers, single-file `mini_verify.py`)
 - [`aimbit-ni/qcomp`](https://github.com/aimbit-ni/qcomp) — automated algebraic preimage solver compiler for step-reduced MD5 and MD4
 
 ## Citation

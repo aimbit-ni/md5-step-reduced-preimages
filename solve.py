@@ -35,7 +35,7 @@ from pathlib import Path
 from verify import IV, md5_compress, md5_padded
 
 ROOT = Path(__file__).resolve().parent
-TUNING = {29: ["1024", "262144"], 30: ["1024", "131072"], 31: ["256", "1048576", "6"]}
+TUNING = {29: ["1024", "262144"], 30: ["1024", "131072"], 31: ["256", "262144", "6"]}
 
 
 def find_compiler() -> str:
